@@ -6,9 +6,15 @@ from django.views.generic import(
      DetailView,
      CreateView,
      UpdateView,
-     DeleteView
+     DeleteView,
+     FormView
 )
 from .models import Post
+from .forms import CommentForm
+from django.views.generic.detail import SingleObjectMixin
+from django.urls import reverse
+from django.views import View
+
 
 def home(request):
     context = {
@@ -37,8 +43,44 @@ class UserPostListView(ListView):
         return Post.objects.filter(author=user).order_by('-date_posted')
 
 
-class PostDetailView(DetailView):
+class CommentGet(DetailView):
     model = Post
+    template_name = "blog/post_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["form"] = CommentForm()
+        return context
+
+
+class CommentPost(LoginRequiredMixin, SingleObjectMixin, FormView):
+    model = Post
+    form_class = CommentForm
+    template_name = "blog/post_detail.html"
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        comment = form.save(commit=False)
+        comment.post = self.object
+        comment.author = self.request.user
+        comment.save()
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("post-detail", kwargs={"pk": self.object.pk})
+
+
+class PostDetailView(View):
+    def get(self, request, *args, **kwargs):
+        view = CommentGet.as_view()
+        return view(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        view = CommentPost.as_view()
+        return view(request, *args, **kwargs)
 
 
 
