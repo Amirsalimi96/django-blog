@@ -10,6 +10,9 @@
                 </div>
                 <h2><a class="article-title" href="{% url 'post-detail' post.id %}">{{ post.title }}</a></h2>
                 <p class="article-content">{{ post.content }}</p>
+                {% for tag in post.tags.all %}
+                  <a href="{% url 'tagged' tag.slug %}" class="badge badge-info">{{ tag.name }}</a>
+                {% endfor %}
                 {% for comment in post.comments.all %}
                    <p class="border-top pt-2">
                      <strong>{{ comment.author }}</strong> &middot; {{ comment.comment }}

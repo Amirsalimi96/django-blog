@@ -86,7 +86,7 @@ class PostDetailView(View):
 
 class PostCreateView( LoginRequiredMixin, CreateView):
     model = Post
-    fields = ['title', 'content']   
+    fields = ['title', 'content', 'tags']   
 
     def form_valid(self, form):
         form.instance.author = self.request.user 
@@ -96,7 +96,7 @@ class PostCreateView( LoginRequiredMixin, CreateView):
 
 class PostUpdateView( LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Post
-    fields = ['title', 'content']   
+    fields = ['title', 'content', 'tags']   
 
     def form_valid(self, form):
         form.instance.author = self.request.user 
@@ -118,9 +118,19 @@ class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
                 return True
             return False 
 
-    # <app>/<model>_<viewtype>.html
+    #<app>/<model>_<viewtype>.html
 
 
 def about(request):
     return render(request, 'blog/about.html', {'title': 'About'})
 
+
+class TagPostListView(ListView):
+    model = Post
+    template_name = 'blog/home.html'
+    context_object_name = 'posts'
+    paginate_by = 5
+
+    def get_queryset(self):
+        tag = get_object_or_404(Tag, slug=self.kwargs.get('slug'))
+        return Post.objects.filter(tags=tag).order_by('-date_posted')
